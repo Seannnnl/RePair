@@ -394,58 +394,112 @@ Assumes a team of four (A–D). With three, share Person D's tasks out.
 | — | **Wed ~9pm** | **Feature freeze** | Only bug fixes from here |
 | Buffer | Thu morning | **4. Submit** | Second rehearsal, record backup video, finish documentation, submit by 10am |
 
+### Priority levels
+
+- 🔴 **P1 Must:** the demo can't happen without it. Finish every P1 before starting a P2.
+- 🟠 **P2 Should:** makes the demo convincing. Do after your P1s.
+- ⚪ **P3 Nice:** only if there's time. First to cut.
+
+Tasks in each workstream are listed **in the order to do them**.
+
+### Top priorities across the team (critical path)
+
+1. **Tonight:** finish setup and agree the hand-offs (what A sends B, what B's matching returns, what C's map link expects). Write them in this file.
+2. **Tue:** Person A gets the chat working with **hard-coded replies** for the demo photos, before any real AI.
+3. **Tue:** Person B gets seed data and matching working, so Ben's laptop matches Aisha.
+4. **Tue:** Person C gets the map (ALBA bins + recyclers) and a basic conversation working.
+5. **Tue:** Person D takes the demo photos and does the interviews.
+6. **Wed by 2pm:** the full demo script runs end to end.
+7. **Wed afternoon:** user test and AI accuracy test.
+8. **Wed evening:** slides, first rehearsal, backup video. Only then any P2s still open.
+
+### Checkpoints
+
+| When | Check | If not on track |
+|---|---|---|
+| Tue 12pm | Quick check-in: is anyone stuck? | Pair up on the blocked part |
+| Tue night | Each workstream's P1s work on their own | Person A switches fully to hard-coded replies for the demo; drop remaining P2s |
+| Wed 2pm | The demo script runs end to end | Cut using the list below; no new work on Thursday |
+| Wed 9pm | Feature freeze | Bug fixes only |
+
+### Cut first if behind (in this order)
+
+1. Realtime chat → keep 2-second polling
+2. Unread badge, "Everyone's requests" feed, loading-state polish
+3. "Nearest to me" with phone GPS → use the handover town
+4. Manual fallback buttons → rely on cached demo replies
+5. Repair route → one static RepairCard with fixed prices and two hard-coded shops
+6. Real AI call → hard-coded replies for the demo photos (last resort)
+
 ### Workstream 0: Setup (everyone, hours 0–2)
 
-| Task | What to do | Done when |
-|---|---|---|
-| Create the project | Next.js (App Router, TypeScript, Tailwind) + shadcn/ui, pushed to GitHub | Everyone can clone and run it |
-| Supabase | Create the project; keys and AI API key in `.env.local` (never in client code or GitHub) | The app can read from the database |
-| App shell | Tab bar (Chat · Map · Requests · Messages), name prompt saved in `localStorage`, "Switch user" menu | You can switch between Ben and Aisha |
-| Deploy | Connect the repo to Vercel | The Vercel link opens on a phone |
+| # | Priority | Task | What to do | Done when |
+|---|---|---|---|---|
+| 0.1 | 🔴 P1 | Create the project | Next.js (App Router, TypeScript, Tailwind) + shadcn/ui, pushed to GitHub | Everyone can clone and run it |
+| 0.2 | 🔴 P1 | Supabase | Create the project; keys and AI API key in `.env.local` (never in client code or GitHub) | The app can read from the database |
+| 0.3 | 🔴 P1 | Agree hand-offs | Write down the listing fields A sends B, what B's matching returns, and the map link format C expects | Written in this file |
+| 0.4 | 🔴 P1 | App shell | Tab bar (Chat · Map · Requests · Messages), name prompt saved in `localStorage`, "Switch user" menu | You can switch between Ben and Aisha |
+| 0.5 | 🔴 P1 | Deploy | Connect the repo to Vercel | The Vercel link opens on a phone |
 
 ### Workstream A: AI chat (Person A)
 
-| Task | What to do | Done when |
-|---|---|---|
-| Chat screen | Message list, user/AI bubbles, composer with photo upload, "New chat"; photos to Supabase Storage | You can send a photo and text |
-| AI call | `POST /api/assessments/:id/messages`: system prompt (§5.3) + history + photos, JSON reply format (§5.2); save every message | The AI replies in valid JSON every time |
-| Cards | IdentifyCard, QuickReplies, SafetyCard, VerdictCard, WipeChecklistCard, RepairCard, RecycleCard, MatchCard, rendered from `card_type` | Each card shows with sample data |
-| Flow and rules | `assessment` record updated from `extracted` each turn; routing table (§6) and repair price table in the prompt | All three verdict routes work |
-| Hand-off | On `listing_ready`: create the listing, call B's matching, show the MatchCard | A usable device ends in a match |
-| Demo safety nets | Cache replies for the demo photos; manual fallback buttons if the AI call fails (§5.4) | The demo works with Wi-Fi off |
+| # | Priority | Task | What to do | Done when |
+|---|---|---|---|---|
+| A1 | 🔴 P1 | Chat screen | Message list, user/AI bubbles, composer with photo upload, "New chat"; photos to Supabase Storage | You can send a photo and text |
+| A2 | 🔴 P1 | Hard-coded demo flow | Build the usable and recycle flows with **fixed replies** for the demo photos (no AI yet), moving through the stages in §5.1 | The demo flow works with no AI |
+| A3 | 🔴 P1 | Core cards | IdentifyCard, QuickReplies, VerdictCard, WipeChecklistCard, MatchCard, SafetyCard, RecycleCard, rendered from `card_type` | Each card shows with sample data |
+| A4 | 🔴 P1 | Hand-off to matching | On `listing_ready`: create the listing, call B's matching, show the MatchCard | A usable device ends in a match |
+| A5 | 🔴 P1 | Real AI call | `POST /api/assessments/:id/messages`: system prompt (§5.3) + history + photos, JSON reply format (§5.2); save every message; routing table (§6) in the prompt | The AI replies in valid JSON for the usable and recycle routes |
+| A6 | 🔴 P1 | Cache demo replies | Save the AI's replies for the demo photos and reuse them (§5.4) | The demo works with Wi-Fi off |
+| A7 | 🟠 P2 | Repair route | "Fixable" verdict, RepairCard with the repair price table, "Show repair shops" | A cracked phone shows repair options |
+| A8 | ⚪ P3 | Manual fallback | Category and condition buttons if the AI call fails | The flow works without AI for any photo |
 
 ### Workstream B: Requests, matching and database (Person B)
 
-| Task | What to do | Done when |
-|---|---|---|
-| Tables | Create the tables in §9 | Tables exist in Supabase |
-| Seed data | Users, 5–8 requests, repair prices (§12); Aisha's laptop request must score highest | The Requests feed looks real |
-| Requests page | Form (§4.3) and "My requests" with status chips | Aisha can post a request |
-| Location | Town → lat/lng table for ~25 towns (OneMap optional later) | Distance between two towns works |
-| Matching | Filters and score (§7); create match + conversation + system message; run on new listing and new request | Ben's laptop matches Aisha |
+| # | Priority | Task | What to do | Done when |
+|---|---|---|---|---|
+| B1 | 🔴 P1 | Tables | Create the tables in §9 | Tables exist in Supabase |
+| B2 | 🔴 P1 | Seed data | Users and 5–8 requests (§12); Aisha's laptop request must score highest | Seed data loads |
+| B3 | 🔴 P1 | Matching | Filters and score (§7); create match + conversation + system message; run on new listing and new request | Ben's laptop matches Aisha |
+| B4 | 🔴 P1 | Request form | Form (§4.3): category, need type + purpose, referred by, area, condition, transport tick box | Aisha can post a request |
+| B5 | 🟠 P2 | My requests | List with Waiting / Matched / Received chips and "Open chat" | Aisha sees her matched request |
+| B6 | 🟠 P2 | Location | Town → lat/lng table for ~25 towns for the distance score (until then, score distance as 0) | Distance between two towns works |
+| B7 | 🟠 P2 | Repair prices | ~10 rows in `repair_prices`, from Person D's quotes | Repair cards show real ranges |
+| B8 | ⚪ P3 | Everyone's requests feed | A list of all open requests | The feed shows seed requests |
 
 ### Workstream C: Messages and map (Person C)
 
-| Task | What to do | Done when |
-|---|---|---|
-| Inbox | One row per match; unread badge on the Messages tab | Both users see their match |
-| Conversation | Pinned device card, messages, send; Supabase Realtime or 2-second polling | Ben and Aisha can chat |
-| Handover | "Mark as handed over" / "Mark as received" → "Device re-homed!" | The match is marked complete |
-| Map data | Import NEA's E-waste Recycling GeoJSON (§12) into `map_points`; parse name/description into layer and bin type; hand-enter repair shops | All points show on the map |
-| Map screen | Leaflet, layer toggles, pop-ups with what's accepted and a Directions link, "nearest to me" | Layers and pop-ups work |
-| Link from chat | `/map?accepts=…&lat=…&lng=…` filters and highlights the nearest point | A rice cooker opens the right bins |
+| # | Priority | Task | What to do | Done when |
+|---|---|---|---|---|
+| C1 | 🔴 P1 | Map data | Import NEA's E-waste Recycling GeoJSON (§12) into `map_points`; parse name/description into layer and bin type | All bins show on the map |
+| C2 | 🔴 P1 | Map screen | Leaflet, layer toggles, pop-ups with what's accepted and a Directions link | Layers and pop-ups work |
+| C3 | 🔴 P1 | Link from chat | `/map?accepts=…&lat=…&lng=…` filters and highlights the nearest point | A rice cooker opens the right bins |
+| C4 | 🔴 P1 | Conversation | Pinned device card, messages, send, with **2-second polling** | Ben and Aisha can chat |
+| C5 | 🔴 P1 | Handover | "Mark as handed over" / "Mark as received" → "Device re-homed!" | The match is marked complete |
+| C6 | 🟠 P2 | Inbox | One row per match (photo, name, last message, time) | Both users see their match |
+| C7 | 🟠 P2 | Repair shop points | Hand-enter 5–10 repair shops and Repair Kopitiam venues | Repair layer shows points |
+| C8 | ⚪ P3 | Extras | Supabase Realtime, unread badge, "nearest to me" with phone GPS | They work on a phone |
 
 ### Workstream D: Design, research and pitch (Person D)
 
-| Task | What to do | Done when |
-|---|---|---|
-| Interviews (Tue) | 3 people: someone with an old device, someone who needs one, ideally a charity or repair shop | 3 quotes in the docs and pitch |
-| Fact checks (Tue) | ALBA bins near demo spots, doorstep fees, every slide statistic (§16 checklist) | Every figure has a checked source |
-| Repair quotes (Tue) | Typical screen, battery and port repair prices from 2–3 shops | Prices given to Person B |
-| Demo photos (Tue) | Working laptop, cracked phone, swollen battery, rice cooker, plus spares for judges | Photos given to Person A |
-| Look and feel (Wed) | Apply the mockups' colours, fonts and logo; loading and empty states; check on a phone | The app matches the mockups |
-| Pitch (Wed–Thu) | 3–4 slides (problem · solution · demo · impact & next steps), rehearse twice, record backup video | Two rehearsals done |
-| Documentation (Thu) | Fill every placeholder, including §15 results; remove team-only notes | No placeholders left |
+| # | Priority | Task | What to do | Done when |
+|---|---|---|---|---|
+| D1 | 🔴 P1 | Demo photos (Tue morning) | Working laptop, cracked phone, swollen battery, rice cooker, plus spares for judges. **Person A needs these first** | Photos given to Person A |
+| D2 | 🔴 P1 | Interviews (Tue) | 3 people: someone with an old device, someone who needs one, ideally a charity or repair shop | 3 quotes in the docs and pitch |
+| D3 | 🟠 P2 | Fact checks (Tue) | ALBA bins near demo spots, doorstep fees, every slide statistic (§16 checklist) | Every figure has a checked source |
+| D4 | 🟠 P2 | Repair quotes (Tue) | Typical screen, battery and port repair prices from 2–3 shops | Prices given to Person B |
+| D5 | 🔴 P1 | Slides (Wed) | 3–4 slides: problem · solution · demo · impact & next steps | Slides done |
+| D6 | 🔴 P1 | Rehearse + backup video (Wed night, Thu morning) | Two full rehearsals of the demo script; screen-record one | Video saved |
+| D7 | 🔴 P1 | Documentation (Thu) | Fill every placeholder, including §15 results; remove team-only notes | No placeholders left |
+| D8 | 🟠 P2 | Look and feel (Wed) | Apply the mockups' colours, fonts and logo; check on a phone | The app matches the mockups |
+
+### Everyone: impact tests (Wed, hours 24–36)
+
+| # | Priority | Test | What to do | Done when |
+|---|---|---|---|---|
+| T1 | 🔴 P1 | User test | 3–5 people try it with a device they own; watch where they get stuck; ask what they'd do now (§15) | Result and quotes recorded |
+| T2 | 🔴 P1 | AI accuracy | 20 real device photos; count correct identifications and sensible verdicts | Result recorded |
+| T3 | 🟠 P2 | Recycling check | Compare 15–20 items with NEA's "Where to recycle e-waste" page | Result recorded |
 
 ### The project is complete when
 
