@@ -1,15 +1,15 @@
--- Task B1: the rest of the SPEC §9 tables (users is in 001_users.sql).
--- Names and allowed values follow SPEC §10a and lib/contracts.ts.
--- Run the whole file once in Supabase's SQL Editor. Safe to run again.
+-- Core tables (users is in 001_users.sql).
+-- Allowed values match lib/contracts.ts.
+-- Run the whole file in the Supabase SQL Editor. Safe to run again.
 
 -- ---------------------------------------------------------------------------
--- assessments: one AI chat about one device (SPEC §5)
+-- assessments: one chat about one device
 -- ---------------------------------------------------------------------------
 create table if not exists public.assessments (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.users (id),
-  status text not null default 'in_progress',   -- in_progress | done (A decides)
-  stage text not null default 'identify',       -- chat stage from SPEC §5.1 (A decides)
+  status text not null default 'in_progress',   -- e.g. in_progress | done
+  stage text not null default 'identify',       -- current step of the chat
   category text check (category in (
     'smartphone','laptop','tablet','desktop','monitor','printer','tv','fridge',
     'washing_machine','air_con','kitchen_appliance','fan','accessories','other')),
@@ -29,7 +29,7 @@ create table if not exists public.assessments (
 );
 
 -- ---------------------------------------------------------------------------
--- ai_messages: every turn of the AI chat, with the card it showed
+-- ai_messages: every turn of the chat, with the card it showed
 -- ---------------------------------------------------------------------------
 create table if not exists public.ai_messages (
   id uuid primary key default gen_random_uuid(),
@@ -43,7 +43,7 @@ create table if not exists public.ai_messages (
 );
 
 -- ---------------------------------------------------------------------------
--- listings: a usable device a giver is giving away (SPEC §7, hand-off 1)
+-- listings: a usable device someone is giving away
 -- ---------------------------------------------------------------------------
 create table if not exists public.listings (
   id uuid primary key default gen_random_uuid(),
@@ -67,7 +67,7 @@ create table if not exists public.listings (
 );
 
 -- ---------------------------------------------------------------------------
--- requests: someone asking for a device (SPEC §4.3)
+-- requests: someone asking for a device
 -- ---------------------------------------------------------------------------
 create table if not exists public.requests (
   id uuid primary key default gen_random_uuid(),
@@ -91,7 +91,7 @@ create table if not exists public.requests (
 );
 
 -- ---------------------------------------------------------------------------
--- repair_prices: the small hand-made price table (SPEC §12, task B7)
+-- repair_prices: typical repair cost ranges by category and fault
 -- ---------------------------------------------------------------------------
 create table if not exists public.repair_prices (
   id uuid primary key default gen_random_uuid(),
@@ -105,7 +105,7 @@ create table if not exists public.repair_prices (
 );
 
 -- ---------------------------------------------------------------------------
--- matches: a listing paired with a request (SPEC §7, hand-offs 2 and 3)
+-- matches: a listing paired with a request
 -- ---------------------------------------------------------------------------
 create table if not exists public.matches (
   id uuid primary key default gen_random_uuid(),
@@ -119,7 +119,7 @@ create table if not exists public.matches (
 );
 
 -- ---------------------------------------------------------------------------
--- messages: the Carousell-style chat for a match (SPEC §4.4)
+-- messages: the conversation for a match
 -- sender_id null = system message
 -- ---------------------------------------------------------------------------
 create table if not exists public.messages (
@@ -131,7 +131,7 @@ create table if not exists public.messages (
 );
 
 -- ---------------------------------------------------------------------------
--- map_points: ALBA bins, other recyclers, repair shops (SPEC §4.2, §12)
+-- map_points: ALBA bins, other recyclers, repair shops
 -- accepts: MapAccepts keys for bins/recyclers, categories for repair shops
 -- ---------------------------------------------------------------------------
 create table if not exists public.map_points (
@@ -161,7 +161,7 @@ create index if not exists map_points_type_idx on public.map_points (type);
 
 -- ---------------------------------------------------------------------------
 -- Row-level security: on, with no policies. Only our API routes (secret key)
--- can read and write; the public key is blocked. Same as users (001).
+-- can read and write; the public key is blocked.
 -- ---------------------------------------------------------------------------
 alter table public.assessments enable row level security;
 alter table public.ai_messages enable row level security;

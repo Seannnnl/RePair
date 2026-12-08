@@ -1,9 +1,9 @@
--- Task B3: matching (SPEC §7), done inside the database so that picking a
--- request, creating the match and posting the first message happen together
--- (no half-finished matches if two people act at once).
+-- Matching runs inside the database so that picking a request, creating the
+-- match and posting the first message happen together (no half-finished
+-- matches if two people act at once).
 -- Called from lib/matching.ts with supabase.rpc(...). Safe to run again.
 --
--- To tune the demo, change the weights in request_score() and re-run this file.
+-- To tune the weights, edit request_score() and re-run this file.
 
 -- ---------------------------------------------------------------------------
 -- Helpers
@@ -24,7 +24,7 @@ as $$
   )) end
 $$;
 
--- Does a device grade meet a request's minimum condition? (SPEC §10a)
+-- Does a device grade meet a request's minimum condition?
 -- any = A–C, good = A–B, like_new = A only.
 create or replace function public.grade_meets(p_min_grade text, p_grade text)
 returns boolean
@@ -37,8 +37,8 @@ as $$
     else array['A'] end)
 $$;
 
--- The §7 score for one request against a listing's handover point.
--- Unknown distance counts as 0.
+-- Score for one request against a listing's handover point:
+-- days waiting + 5 if referred + need bonus - 0.2 per km. Unknown distance counts as 0.
 create or replace function public.request_score(
   r public.requests, p_lat double precision, p_lng double precision)
 returns numeric
@@ -58,7 +58,7 @@ as $$
 $$;
 
 -- Create the match, set both sides to "matched" and post the first
--- system message (SPEC §7 step 5, §10a hand-off 3). Returns the match id.
+-- system message. Returns the match id.
 create or replace function public.create_match(p_listing_id uuid, p_request_id uuid)
 returns uuid
 language plpgsql
@@ -104,8 +104,8 @@ end
 $$;
 
 -- ---------------------------------------------------------------------------
--- 1. A new listing: find the best open request (SPEC §7 steps 1–5).
---    Returns the match id, or null if nothing matched (listing stays waiting).
+-- New listing: find the best open request.
+-- Returns the match id, or null if nothing matched (listing stays waiting).
 -- ---------------------------------------------------------------------------
 create or replace function public.match_listing(p_listing_id uuid)
 returns uuid
@@ -122,24 +122,24 @@ begin
   select r.id into best_request_id
   from public.requests r
   where r.status = 'open'
-    and r.category = l.category                              -- step 1: same category
-    and public.grade_meets(r.min_grade, l.grade)             -- step 2: condition
-    and (not l.needs_transport or r.can_transport)           -- step 3: transport
+    and r.category = l.category                              -- same category
+    and public.grade_meets(r.min_grade, l.grade)             -- good enough condition
+    and (not l.needs_transport or r.can_transport)           -- bulky needs transport
     and r.requester_id <> l.giver_id                         -- never match yourself
   order by public.request_score(r, l.handover_lat, l.handover_lng) desc,
            r.created_at asc                                  -- tie: oldest first
   limit 1
   for update of r skip locked;
 
-  if best_request_id is null then return null; end if;      -- step 6: stays waiting
+  if best_request_id is null then return null; end if;      -- stays waiting
   return public.create_match(l.id, best_request_id);
 end
 $$;
 
 -- ---------------------------------------------------------------------------
--- 2. A new request: take a waiting listing it qualifies for, if any.
---    (A waiting listing had no suitable request before, so this request is
---    its best match.) Nearest listing first, then the oldest.
+-- New request: take a waiting listing it qualifies for, if any.
+-- (A waiting listing had no suitable request before, so this request is
+-- its best match.) Nearest listing first, then the oldest.
 -- ---------------------------------------------------------------------------
 create or replace function public.match_request(p_request_id uuid)
 returns uuid

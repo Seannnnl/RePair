@@ -8,13 +8,13 @@ import {
 } from "@/lib/contracts";
 import { getTown } from "@/lib/towns";
 
-// Matching (task B3, SPEC §7). The filters, score and match creation run
-// inside the database (supabase/sql/005_matching.sql) so they happen in one
-// step. These functions are what the rest of the app calls.
+// Matching. The filters, score and match creation run inside the database
+// (supabase/sql/005_matching.sql) so they happen in one step. These functions
+// are what the rest of the app calls.
 
 /**
- * Hand-off 1 → 2 (SPEC §10a): save a new listing and match it to the best
- * open request. Person A calls this when the chat reaches "listing_ready".
+ * Save a new listing and match it to the best open request.
+ * Called when the chat reaches "listing_ready".
  */
 export async function createListingAndMatch(input: NewListingInput): Promise<MatchResult> {
   const supabase = getSupabase();
@@ -60,8 +60,8 @@ export async function createListingAndMatch(input: NewListingInput): Promise<Mat
 }
 
 /**
- * Run after a new request is saved (task B4): if a waiting listing fits,
- * match it now. Returns the match id, or null if the request stays open.
+ * Run after a new request is saved: if a waiting listing fits, match it now.
+ * Returns the match id, or null if the request stays open.
  */
 export async function matchNewRequest(requestId: string): Promise<string | null> {
   const { data, error } = await getSupabase().rpc("match_request", {
@@ -71,7 +71,7 @@ export async function matchNewRequest(requestId: string): Promise<string | null>
   return (data as string | null) ?? null;
 }
 
-/** The requester details the MatchCard shows (SPEC §10a hand-off 2). */
+/** The requester details the MatchCard shows. */
 async function loadRequester(matchId: string) {
   const supabase = getSupabase();
 

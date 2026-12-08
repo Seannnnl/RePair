@@ -1,6 +1,6 @@
--- Check: how the open requests would score for Ben's laptop (grade B,
--- handover at Tampines MRT), using the real SPEC §7 matching rules from
--- 005_matching.sql. Read-only: it changes nothing. Aisha should be on top.
+-- How the open requests would score for Ben's laptop (grade B, handover at
+-- Tampines MRT), using the matching functions in 005_matching.sql.
+-- Read-only: it changes nothing. Aisha should be on top.
 -- Needs 005_matching.sql to have been run first.
 
 with listing as (

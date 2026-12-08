@@ -1,6 +1,5 @@
-// Singapore towns with a reference point, for distance scoring (SPEC §7) and
-// map links (§10a). Task B6. Used instead of postal-code geocoding (OneMap is
-// optional, see SPEC §7 and §16 #3).
+// Singapore towns with a reference point, used for distance scoring in
+// matching and for map links. Used instead of postal-code geocoding.
 //
 // Each point is the town's main MRT station (approximate), which is close
 // enough for "which town is nearer" scoring.
@@ -41,7 +40,7 @@ export const TOWNS: readonly Town[] = [
   { id: "yishun", name: "Yishun", lat: 1.4295, lng: 103.835 },
 ];
 
-// Map centre when we don't know where the user is (SPEC §4.2).
+// Map centre when we don't know where the user is.
 export const SINGAPORE_CENTRE = { lat: 1.3521, lng: 103.8198 };
 
 export function getTown(id: string | null | undefined): Town | null {

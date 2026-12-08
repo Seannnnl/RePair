@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import { createListingAndMatch } from "@/lib/matching";
 import { DEMO_USERS } from "@/lib/demo-users";
 
-// DEV ONLY (task B3 check): creates Ben's demo laptop listing and runs
-// matching, without needing the AI chat. Person C can also use it to get a
-// real match to build Messages against.
+// Development only: creates Ben's demo laptop listing and runs matching,
+// without going through the chat. Also handy for getting a real match to
+// test Messages with.
 //   curl -X POST http://localhost:3000/api/dev/demo-listing
 // Run supabase/sql/004_seed_data.sql again to reset Aisha's request to open.
 export async function POST() {
