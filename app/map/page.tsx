@@ -1,9 +1,15 @@
-// Placeholder until the map is built.
-export default function MapPage() {
-  return (
-    <div className="mx-auto w-full max-w-5xl space-y-2 p-6">
-      <h1 className="text-2xl font-bold">Map</h1>
-      <p className="text-muted-foreground">Recycling points and repair shops near you.</p>
-    </div>
-  );
+import { RecyclingMap } from "@/components/recycling-map";
+import { parseMapParams } from "@/lib/map-labels";
+
+// /map?types=…&accepts=…&lat=…&lng=…  (build links with mapUrl() in lib/contracts.ts)
+export default async function MapPage({ searchParams }: PageProps<"/map">) {
+  const raw = await searchParams;
+  const first = (name: string) => {
+    const value = raw[name];
+    return (Array.isArray(value) ? value[0] : value) ?? null;
+  };
+  const initial = parseMapParams({ get: first });
+
+  // A new link from the chat remounts the map with the new filters.
+  return <RecyclingMap key={JSON.stringify(initial)} initial={initial} />;
 }
