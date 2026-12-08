@@ -347,6 +347,102 @@ Listing creation and matching happen inside the assessment route when `stage ===
 
 ---
 
+## 10a. Hand-offs between workstreams (task 0.3)
+
+Agreed Tue 8 Dec 2026. The same names and types are in code in `lib/contracts.ts`. If you change one, change the other in the same commit, and tell the team.
+
+Reviewed by: A ☐ · B ☐ · C ☐
+
+### Shared rules
+
+- **IDs:** every `id` is a UUID.
+- **Who's calling:** GET requests send `?userId=`; POST requests send `userId` in the JSON body (as in §10).
+- **Categories:** the 14 from §4.3, as ids: `smartphone`, `laptop`, `tablet`, `desktop`, `monitor`, `printer`, `tv`, `fridge`, `washing_machine`, `air_con`, `kitchen_appliance`, `fan`, `accessories`, `other`.
+- **Bulky:** `fridge`, `washing_machine`, `tv`, `air_con`, `desktop`. `needs_transport` is set **in code** from the category, not by the AI.
+- **Need types and bonus (§7):** `school_work_job` +3 · `staying_in_touch` +2 · `health_accessibility` +3 · `other` 0.
+- **Condition:** the AI grades a usable device A, B or C (D = not usable). A request's minimum condition (stored in `requests.min_grade`) is `any` (accepts A–C), `good` (A–B) or `like_new` (A only).
+- **Towns:** request areas and handover places use a town id from `lib/towns.ts` (`{ id, name, lat, lng }`, about 25 towns, task B6). The request form uses the town dropdown; postal codes come later. Until B6 is done, distance scores 0.
+- **Demo users:** Ben = `00000000-0000-4000-8000-000000000001`, Aisha = `00000000-0000-4000-8000-000000000002` (`lib/demo-users.ts`, `supabase/sql/002_demo_users.sql`). B2's seed data uses these ids.
+
+### Hand-off 1: A sends B a new listing
+
+When `stage === "listing_ready"`, A's assessment route calls B's `createListingAndMatch(input)` in `lib/matching.ts`:
+
+| Field | Example | Comes from |
+|---|---|---|
+| `assessmentId` | uuid | the assessment |
+| `giverId` | uuid | current user |
+| `title` | "Lenovo ThinkPad T480 (~2018)" | AI identification |
+| `description` | "Turns on, battery OK, light scratches, charger included" | condition answers |
+| `category` | `laptop` | AI identification |
+| `grade` | `B` | AI verdict (A–C only) |
+| `imageUrl` | Supabase Storage URL | photo upload |
+| `handoverPlace` | "Tampines MRT exit A" | exactly as the giver typed it |
+| `handoverTown` | `tampines` (or null) | AI picks the town from the place |
+| `availability` | "Weekday evenings" | as the giver typed it |
+
+B then sets `needs_transport = isBulky(category)`, looks up the handover lat/lng from the town, saves the listing and runs matching (§7).
+
+### Hand-off 2: B returns the match result to A
+
+```
+{ status: "matched", listingId, matchId, needsTransport,
+  requester: { name, areaName, needType, purpose, referredBy } }
+or
+{ status: "waiting", listingId, needsTransport }
+```
+
+A puts this object straight into the MatchCard's `card_payload`. **Open chat** goes to `/messages/{matchId}`. `referredBy` not null → show the **Referred** badge.
+
+### Hand-off 3: B creates the conversation for C
+
+When B creates a match, it also:
+
+1. sets the listing and the request to `matched`;
+2. inserts the first message with `sender_id = null` (a system message):
+   *"Matched! {giver} is giving a {title} (Grade {grade}) to {requester}. Handover: {handoverPlace} · {availability}."* For bulky items, add *" Receiver arranges transport."*
+
+C shows messages with `sender_id = null` as grey, centred system messages.
+
+Handover buttons (C5, `POST /api/matches/:id/complete`):
+
+| Who taps | Match status before | After |
+|---|---|---|
+| Giver: **Mark as handed over** | `matched` | `handed_over` |
+| Requester: **Mark as received** | `matched` | `received` |
+| The other person | `handed_over` or `received` | `completed`; listing → `handed_over`, request → `received`; show "🎉 Device re-homed!" |
+
+### Hand-off 4: A links to C's map, and C gives A the nearest points
+
+**Map link:** `/map?types=…&accepts=…&lat=…&lng=…`. Every parameter is optional. Build it with `mapUrl()`.
+
+- `types`: comma-separated `alba_bin`, `recycler`, `repair_shop`. Left out = all layers.
+- `accepts`: one key from the table below. The map shows only points that accept it and highlights the nearest one.
+- `lat`, `lng`: the user's location. Left out = centre on Singapore, no "nearest".
+
+| `accepts` | Items (§6) | Layer |
+|---|---|---|
+| `ict` | phones, tablets, laptops, computers, printers, routers, modems, set-top boxes, power banks, small TVs, monitors | ALBA bins (3-in-1) |
+| `battery` | household batteries | ALBA bins (3-in-1, Battery & Bulb, Battery-only) |
+| `lamp` | bulbs and lamps (not long tubes) | ALBA bins (3-in-1, Battery & Bulb) |
+| `small_appliance` | small home/kitchen appliances, consoles, audio, power supplies, cables, chargers, toys | Other recyclers |
+| `damaged_battery` | swollen, damaged or leaking batteries | ALBA depot (hand-entered point) |
+| none | fridges, washing machines, dryers, air-cons, large TVs | No map. The RecycleCard links to ALBA doorstep collection |
+
+Examples: rice cooker → `/map?accepts=small_appliance&lat=1.32400&lng=103.93000`; cracked phone → `/map?types=repair_shop&lat=…&lng=…`.
+
+**Nearest points:** C provides `getNearestPoints({ types, accepts, lat, lng, limit })` in `lib/map-points.ts` (server only). It returns `MapPoint[]` sorted by distance. A uses it for the RecycleCard's nearest point and the RepairCard's 2–3 repair shops.
+
+**`map_points.accepts` (C1, C7):** bins and recyclers store the `accepts` keys above; repair shops store the categories they fix, e.g. `["smartphone", "tablet", "laptop"]`.
+
+### Open points (team to confirm)
+
+1. **Location for the repair and recycle routes.** §5.1 only asks for a location on the give-away route, but the RepairCard, RecycleCard and map (demo steps 4–6) need one to find the "nearest" point. **Proposal:** before showing the RepairCard or RecycleCard, the AI asks one question, *"Which area are you in?"*, and A turns the answer into a town's lat/lng.
+2. **Damaged batteries.** The NEA dataset has bins, not ALBA collection drives. **Proposal:** C hand-enters the ALBA depot (20 Tuas Loop) as an `alba_bin` point with subtype `depot` and accepts `["damaged_battery"]`, and the RecycleCard also links to ALBA's collection-drive page.
+3. **Dryers** are in the bulky list in §5.3 but not in the §4.3 categories. **Proposal:** no new category for the demo. Dryers only come up on the recycle route (doorstep collection).
+
+---
+
 ## 11. Tech stack (optimised for a hackathon)
 
 | Layer | Pick | Why |
