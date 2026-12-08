@@ -104,7 +104,7 @@ export const GRADES_ACCEPTED: Record<MinCondition, readonly UsableGrade[]> = {
 // ---------------------------------------------------------------------------
 
 export interface NewListingInput {
-  assessmentId: string;
+  assessmentId: string | null; // null only for test listings (dev route)
   giverId: string;
   title: string; // e.g. "Lenovo ThinkPad T480 (~2018)"
   description: string; // 1–2 lines from the condition answers
