@@ -1,7 +1,6 @@
 import { Button } from "@/components/ui/button";
 
-// Placeholder home page for task 0.1 (project setup).
-// The real Chat screen (SPEC §4.1) replaces this in task A1.
+// Placeholder home page until the chat screen is built.
 export default function Home() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center">

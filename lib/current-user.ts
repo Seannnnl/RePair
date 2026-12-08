@@ -2,7 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 
-// "No sign-in" identity (SPEC §8): the current user is { id, name } saved in
+// No sign-in: the current user is { id, name } saved in
 // localStorage. Each browser window keeps its user until it reloads, so you can
 // demo Ben and Aisha side by side (use an incognito window for the second one).
 

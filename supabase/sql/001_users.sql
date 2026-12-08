@@ -1,5 +1,5 @@
--- Task 0.2: first table, used to check the app can read from the database.
--- The rest of the SPEC §9 tables are created in task B1.
+-- users: everyone who uses the app (no sign-in, just a name).
+-- The other tables are in 003_tables.sql.
 create table if not exists public.users (
   id uuid primary key default gen_random_uuid(),
   name text not null,

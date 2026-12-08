@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createUser } from "@/lib/current-user";
 
-// "What should we call you?" (SPEC §8). Shown on the first visit, and when
+// "What should we call you?" Shown on the first visit, and when
 // someone picks "New user…" in the Switch user menu (then it can be cancelled).
 export function NamePrompt({ onClose }: { onClose?: () => void }) {
   const [name, setName] = useState("");
