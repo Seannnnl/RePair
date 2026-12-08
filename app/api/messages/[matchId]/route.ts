@@ -61,6 +61,7 @@ async function loadConversation(matchId: string, userId: string) {
     id: match.id as string,
     otherUserId: otherUserId as string,
     otherUserName: userResult.data.name as string,
+    role: match.giver_id === userId ? "giver" : "requester",
     listingTitle: listing.title as string,
     category: listing.category as ConversationSummary["category"],
     grade: listing.grade as ConversationSummary["grade"],

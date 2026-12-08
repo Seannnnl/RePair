@@ -83,6 +83,7 @@ export async function GET(request: Request) {
           id: match.id as string,
           otherUserId,
           otherUserName,
+          role: match.giver_id === userId ? "giver" : "requester",
           listingTitle: listing.title as string,
           category: listing.category as ConversationSummary["category"],
           grade: listing.grade as ConversationSummary["grade"],

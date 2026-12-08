@@ -6,6 +6,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import {
   ArrowLeft,
   CheckCheck,
+  CircleCheck,
+  HandHeart,
   MapPin,
   MessageCircle,
   PackageOpen,
@@ -13,7 +15,12 @@ import {
 } from "lucide-react";
 import { useCurrentUser } from "@/lib/current-user";
 import { CATEGORY_LABELS } from "@/lib/contracts";
-import type { ChatMessage, ConversationDetails, ConversationSummary } from "@/lib/messages";
+import {
+  hasConfirmed,
+  type ChatMessage,
+  type ConversationDetails,
+  type ConversationSummary,
+} from "@/lib/messages";
 import { cn } from "@/lib/utils";
 
 async function readJson<T>(response: Response, fallback: string): Promise<T> {
@@ -184,6 +191,100 @@ function DeviceCard({ conversation }: { conversation: ConversationSummary }) {
   );
 }
 
+// C5: "Mark as handed over" (giver) / "Mark as received" (requester).
+// When both have tapped, the match is completed: show "Device re-homed!".
+function HandoverBar({
+  conversation,
+  matchId,
+  userId,
+  onChanged,
+}: {
+  conversation: ConversationDetails;
+  matchId: string;
+  userId: string;
+  onChanged: () => Promise<void>;
+}) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { role, matchStatus, otherUserName } = conversation;
+
+  if (matchStatus === "completed") {
+    return (
+      <section className="flex items-center gap-3 border-b bg-[#eef6ee] px-4 py-3 sm:px-6">
+        <span className="text-2xl" aria-hidden="true">🎉</span>
+        <div>
+          <p className="text-sm font-semibold text-[#2f5a3a]">Device re-homed!</p>
+          <p className="text-xs text-[#55705c]">
+            {role === "giver"
+              ? `${otherUserName} has your ${conversation.listingTitle}. Thank you for giving it a second life.`
+              : `Enjoy your ${conversation.listingTitle}. Thank you for using RePair.`}
+          </p>
+        </div>
+      </section>
+    );
+  }
+
+  const confirmed = hasConfirmed(role, matchStatus);
+  const otherConfirmed = role === "giver" ? matchStatus === "received" : matchStatus === "handed_over";
+  const label = role === "giver" ? "Mark as handed over" : "Mark as received";
+
+  async function confirm() {
+    if (saving) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const response = await fetch(`/api/messages/${encodeURIComponent(matchId)}/complete`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId }),
+      });
+      await readJson<{ status: string }>(response, "Couldn't update the handover.");
+      await onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't update the handover.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className="flex flex-wrap items-center gap-3 border-b bg-[#fbfcfa] px-4 py-3 sm:px-6">
+      <p className="min-w-0 flex-1 text-xs text-[#5f6d64]">
+        {confirmed
+          ? role === "giver"
+            ? `You marked it as handed over. Waiting for ${otherUserName} to mark it as received.`
+            : `You marked it as received. Waiting for ${otherUserName} to mark it as handed over.`
+          : otherConfirmed
+            ? role === "giver"
+              ? `${otherUserName} has marked it as received. Confirm to finish the handover.`
+              : `${otherUserName} has marked it as handed over. Confirm once you have it.`
+            : role === "giver"
+              ? "After you meet, tap here once you've handed the device over."
+              : "After you meet, tap here once you've received the device."}
+      </p>
+      {confirmed ? (
+        <span className="flex items-center gap-1.5 rounded-full bg-[#eef4ee] px-3 py-1.5 text-xs font-medium text-[#49644f]">
+          <CircleCheck className="size-4" />
+          {role === "giver" ? "Handed over" : "Received"}
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={confirm}
+          disabled={saving}
+          className="flex items-center gap-1.5 rounded-full bg-[#496d54] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#3c5d46] disabled:cursor-not-allowed disabled:bg-[#c7d0c8]"
+        >
+          <HandHeart className="size-4" />
+          {saving ? "Saving…" : label}
+        </button>
+      )}
+      {error && (
+        <p role="alert" className="w-full text-xs text-destructive">{error}</p>
+      )}
+    </section>
+  );
+}
+
 function MessageThread({
   matchId,
   userId,
@@ -315,6 +416,12 @@ function MessageThread({
       </header>
 
       <DeviceCard conversation={conversation} />
+      <HandoverBar
+        conversation={conversation}
+        matchId={matchId}
+        userId={userId}
+        onChanged={loadConversation}
+      />
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-8">
         <div className="mx-auto flex max-w-2xl flex-col gap-2">
@@ -453,6 +560,7 @@ export function MessagesView({ selectedMatchId }: { selectedMatchId?: string }) 
         id: conversation.id,
         otherUserId: conversation.otherUserId,
         otherUserName: conversation.otherUserName,
+        role: conversation.role,
         listingTitle: conversation.listingTitle,
         category: conversation.category,
         grade: conversation.grade,
