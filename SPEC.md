@@ -362,6 +362,7 @@ Reviewed by: A ☐ · B ☐ · C ☐
 - **Need types and bonus (§7):** `school_work_job` +3 · `staying_in_touch` +2 · `health_accessibility` +3 · `other` 0.
 - **Condition:** the AI grades a usable device A, B or C (D = not usable). A request's minimum condition (stored in `requests.min_grade`) is `any` (accepts A–C), `good` (A–B) or `like_new` (A only).
 - **Towns:** request areas and handover places use a town id from `lib/towns.ts` (`{ id, name, lat, lng }`, about 25 towns, task B6). The request form uses the town dropdown; postal codes come later. Until B6 is done, distance scores 0.
+- **Demo users:** Ben = `00000000-0000-4000-8000-000000000001`, Aisha = `00000000-0000-4000-8000-000000000002` (`lib/demo-users.ts`, `supabase/sql/002_demo_users.sql`). B2's seed data uses these ids.
 
 ### Hand-off 1: A sends B a new listing
 
