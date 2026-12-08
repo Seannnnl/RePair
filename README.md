@@ -41,6 +41,15 @@ npx shadcn@latest add card dialog input
 
 They are written to `components/ui/` and committed like any other code.
 
+## Map data
+
+The map reads the `map_points` table. To fill it, run these in the Supabase SQL Editor after `003_tables.sql`:
+
+1. `supabase/sql/006_map_points_nea.sql`: ALBA e-waste bins and other e-waste recyclers from NEA.
+2. `supabase/sql/007_map_points_repair.sql`: repair shops and Repair Kopitiam venues, entered by hand.
+
+To refresh the NEA points from data.gov.sg, run `node scripts/import-ewaste-points.mjs` (it rewrites `006`), then run `006` again. Add `--inspect` to see what's in the data without writing anything.
+
 ## Secrets
 
 Real keys go in `.env.local` only. It is git-ignored. `.env.example` lists the variable names without values.
