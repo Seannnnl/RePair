@@ -2,11 +2,11 @@
 
 RePair **repairs** and it **pairs**. Snap a photo of an old device and RePair's AI decides its best route: pair it with someone in Singapore who needs it, point you to a repair shop, or show you exactly which recycling point takes it.
 
-Built for HackRift 2026. The full plan is in [`SPEC.md`](./SPEC.md), which is the source of truth.
+Built for HackRift 2026.
 
 ## Tech stack
 
-Next.js (App Router) · TypeScript · Tailwind CSS · shadcn/ui. Supabase, the AI API, Leaflet and Vercel are added in later setup tasks (see SPEC §11 and §13).
+Next.js (App Router) · TypeScript · Tailwind CSS · shadcn/ui · Supabase (Postgres) · Vercel.
 
 ## Run it locally
 

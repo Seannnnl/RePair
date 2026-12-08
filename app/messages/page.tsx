@@ -1,4 +1,4 @@
-// Placeholder so the tab works (task 0.4). Replaced in task C4 and C6.
+// Placeholder until messages are built.
 export default function MessagesPage() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-2 p-6">

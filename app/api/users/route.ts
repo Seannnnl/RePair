@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabase } from "@/lib/supabase/server";
 
-// POST /api/users  { name }  →  { user: { id, name } }   (SPEC §8, §10)
+// POST /api/users  { name }  →  { user: { id, name } }
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { name?: unknown } | null;
   const name = typeof body?.name === "string" ? body.name.trim() : "";

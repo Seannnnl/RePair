@@ -1,6 +1,6 @@
-// Seeded demo users for the "Switch user" menu (SPEC §8).
-// They are inserted into the database by supabase/sql/002_demo_users.sql.
-// Person B: use these same ids in the seed data (task B2), e.g. Aisha's laptop request.
+// Demo users for the "Switch user" menu.
+// They are inserted into the database by supabase/sql/002_demo_users.sql,
+// and the seed data (004_seed_data.sql) uses the same ids.
 
 export interface DemoUser {
   id: string;

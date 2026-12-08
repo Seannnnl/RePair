@@ -9,7 +9,7 @@ import { setCurrentUser, useCurrentUser } from "@/lib/current-user";
 import { DEMO_USERS, isDemoUser } from "@/lib/demo-users";
 import { cn } from "@/lib/utils";
 
-// App shell (task 0.4, SPEC §4): Chat · Map · Requests as a bottom tab bar on
+// App shell: Chat · Map · Requests as a bottom tab bar on
 // mobile and links in the top bar on desktop, plus a Messages icon and the
 // "Switch user" menu in the header.
 

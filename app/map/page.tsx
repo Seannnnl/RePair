@@ -1,4 +1,4 @@
-// Placeholder so the tab works (task 0.4). Replaced in task C2.
+// Placeholder until the map is built.
 export default function MapPage() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-2 p-6">

@@ -1,10 +1,9 @@
-// Shared values and hand-off types between the workstreams:
-//   A = AI chat · B = requests, matching, database · C = messages and map
-// Agreed in task 0.3. The rules are written out in SPEC.md §10a.
-// Change this file only with the whole team's agreement.
+// Shared values and types used across the chat, matching, messages and map.
+// The database only accepts these values, so keep them in sync with the SQL
+// files in supabase/sql/ and agree any change with the whole team.
 
 // ---------------------------------------------------------------------------
-// Categories (SPEC §4.3 dropdown)
+// Device categories
 // ---------------------------------------------------------------------------
 
 export const CATEGORIES = [
@@ -43,7 +42,7 @@ export const CATEGORY_LABELS: Record<Category, string> = {
 };
 
 // Bulky items: the listing gets "Needs transport" and only matches requests
-// that ticked "I can arrange transport" (SPEC §0, §4.3, §7 step 3).
+// that ticked "I can arrange transport".
 // Decided in code from the category, not by the AI.
 export const BULKY_CATEGORIES: readonly Category[] = [
   "fridge",
@@ -56,7 +55,7 @@ export const isBulky = (category: Category): boolean =>
   BULKY_CATEGORIES.includes(category);
 
 // ---------------------------------------------------------------------------
-// What the request is for (SPEC §4.3) and the matching bonus (SPEC §7)
+// What the request is for, and its bonus in the matching score
 // ---------------------------------------------------------------------------
 
 export const NEED_TYPES = [
@@ -82,7 +81,7 @@ export const NEED_BONUS: Record<NeedType, number> = {
 };
 
 // ---------------------------------------------------------------------------
-// Condition: AI grade (SPEC §5.3) vs the request's minimum condition (§4.3)
+// Condition: the device grade vs the request's minimum condition
 // ---------------------------------------------------------------------------
 
 export type Verdict = "usable" | "fixable" | "not_usable";
@@ -92,7 +91,7 @@ export type UsableGrade = Exclude<Grade, "D">;
 export const MIN_CONDITIONS = ["any", "good", "like_new"] as const;
 export type MinCondition = (typeof MIN_CONDITIONS)[number];
 
-// Which device grades each "minimum condition" accepts (SPEC §7 step 2).
+// Which device grades each "minimum condition" accepts.
 export const GRADES_ACCEPTED: Record<MinCondition, readonly UsableGrade[]> = {
   any: ["A", "B", "C"],
   good: ["A", "B"],
@@ -100,7 +99,7 @@ export const GRADES_ACCEPTED: Record<MinCondition, readonly UsableGrade[]> = {
 };
 
 // ---------------------------------------------------------------------------
-// Hand-off 1: A → B. A calls B's createListingAndMatch() on "listing_ready".
+// New listing: passed to createListingAndMatch() when the chat reaches "listing_ready".
 // ---------------------------------------------------------------------------
 
 export interface NewListingInput {
@@ -112,14 +111,14 @@ export interface NewListingInput {
   grade: UsableGrade;
   imageUrl: string;
   handoverPlace: string; // exactly as the giver typed it, e.g. "Tampines MRT exit A"
-  handoverTown: string | null; // town id from lib/towns.ts (task B6); null if unknown
+  handoverTown: string | null; // town id from lib/towns.ts; null if unknown
   availability: string; // e.g. "Weekday evenings"
 }
 // needsTransport is NOT passed in: B sets it with isBulky(category).
 
 // ---------------------------------------------------------------------------
-// Hand-off 2: B → A. What createListingAndMatch() returns. A shows it as the
-// MatchCard (card_payload = this object).
+// What createListingAndMatch() returns. The chat shows it as the MatchCard
+// (card_payload = this object).
 // ---------------------------------------------------------------------------
 
 export type MatchResult =
@@ -145,7 +144,7 @@ export type MatchResult =
 export const conversationUrl = (matchId: string): string => `/messages/${matchId}`;
 
 // ---------------------------------------------------------------------------
-// Hand-off 3: B → C. Match statuses and the conversation (SPEC §4.4, §7 step 5)
+// Statuses for listings, requests and matches
 // ---------------------------------------------------------------------------
 
 export type ListingStatus = "waiting" | "matched" | "handed_over";
@@ -154,12 +153,12 @@ export type MatchStatus = "matched" | "handed_over" | "received" | "completed";
 // messages.sender_id = null means a system message.
 
 // ---------------------------------------------------------------------------
-// Hand-off 4: A → C. Map links from the chat (SPEC §4.2, §6)
+// Map links from the chat
 // ---------------------------------------------------------------------------
 
 export type MapPointType = "alba_bin" | "recycler" | "repair_shop";
 
-// What a recycling point takes. One value per row of the routing table (§6)
+// What a recycling point takes. One value per kind of drop-off point
 // that has a map layer. Large appliances have no map layer (show a link instead).
 export const MAP_ACCEPTS = [
   "ict", // phones, tablets, laptops, computers, printers, routers, power banks, small TVs, monitors → ALBA 3-in-1

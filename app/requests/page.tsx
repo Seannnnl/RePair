@@ -1,4 +1,4 @@
-// Placeholder so the tab works (task 0.4). Replaced in task B4.
+// Placeholder until the requests page is built.
 export default function RequestsPage() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-2 p-6">

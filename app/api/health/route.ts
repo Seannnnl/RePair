@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSupabase } from "@/lib/supabase/server";
 
-// Setup check (task 0.2): confirms the app can read from the database.
-// Open /api/health in the browser. Also useful after deploying (task 0.5).
+// Health check: confirms the app can read from the database.
+// Open /api/health in the browser, locally or after deploying.
 export async function GET() {
   try {
     const { count, error } = await getSupabase()
