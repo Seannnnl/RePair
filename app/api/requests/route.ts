@@ -7,6 +7,7 @@ import {
   isBulky,
 } from "@/lib/contracts";
 import { matchNewRequest } from "@/lib/matching";
+import type { MyRequest } from "@/lib/requests";
 import { getTown } from "@/lib/towns";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -18,6 +19,83 @@ function isOneOf<T extends string>(list: readonly T[], value: unknown): value is
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
 const badRequest = (error: string) => NextResponse.json({ error }, { status: 400 });
+
+// GET /api/requests?userId=  →  { requests: MyRequest[] }  (newest first)
+export async function GET(request: Request) {
+  const userId = new URL(request.url).searchParams.get("userId") ?? "";
+  if (!UUID_RE.test(userId)) return badRequest("Please pick a user from the menu first.");
+
+  try {
+    const supabase = getSupabase();
+
+    const { data: rows, error } = await supabase
+      .from("requests")
+      .select("id, category, need_type, purpose, referred_by, area, min_grade, status, created_at")
+      .eq("requester_id", userId)
+      .order("created_at", { ascending: false });
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+    // Matches for these requests, plus the listing title and giver's name.
+    const ids = rows.map((r) => r.id as string);
+    const { data: matches, error: matchError } = ids.length
+      ? await supabase
+          .from("matches")
+          .select("id, request_id, listing_id, giver_id, created_at")
+          .in("request_id", ids)
+          .order("created_at", { ascending: false })
+      : { data: [], error: null };
+    if (matchError) return NextResponse.json({ error: matchError.message }, { status: 500 });
+
+    const listingIds = [...new Set(matches.map((m) => m.listing_id as string))];
+    const giverIds = [...new Set(matches.map((m) => m.giver_id as string))];
+    const [listings, givers] = await Promise.all([
+      listingIds.length
+        ? supabase.from("listings").select("id, title").in("id", listingIds)
+        : Promise.resolve({ data: [], error: null }),
+      giverIds.length
+        ? supabase.from("users").select("id, name").in("id", giverIds)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+    if (listings.error) return NextResponse.json({ error: listings.error.message }, { status: 500 });
+    if (givers.error) return NextResponse.json({ error: givers.error.message }, { status: 500 });
+
+    const titleById = new Map((listings.data ?? []).map((l) => [l.id as string, l.title as string]));
+    const nameById = new Map((givers.data ?? []).map((u) => [u.id as string, u.name as string]));
+    const latestMatchByRequest = new Map<string, (typeof matches)[number]>();
+    for (const m of matches) {
+      if (!latestMatchByRequest.has(m.request_id as string)) {
+        latestMatchByRequest.set(m.request_id as string, m);
+      }
+    }
+
+    const requests: MyRequest[] = rows.map((r) => {
+      const m = latestMatchByRequest.get(r.id as string);
+      return {
+        id: r.id,
+        category: r.category,
+        needType: r.need_type,
+        purpose: r.purpose,
+        referredBy: r.referred_by,
+        areaName: getTown(r.area)?.name ?? r.area,
+        minCondition: r.min_grade,
+        status: r.status,
+        createdAt: r.created_at,
+        match: m
+          ? {
+              id: m.id as string,
+              listingTitle: titleById.get(m.listing_id as string) ?? "a device",
+              giverName: nameById.get(m.giver_id as string) ?? "Someone",
+            }
+          : null,
+      };
+    });
+
+    return NextResponse.json({ requests });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
 
 // POST /api/requests
 // { userId, category, needType, purpose, referredBy?, area, minCondition?, canTransport? }

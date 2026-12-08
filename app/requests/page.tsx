@@ -1,4 +1,4 @@
-import { RequestForm } from "@/components/request-form";
+import { RequestsView } from "@/components/requests-view";
 
 export default function RequestsPage() {
   return (
@@ -9,7 +9,7 @@ export default function RequestsPage() {
           Ask for a device you need, and we&apos;ll match you with someone giving one away.
         </p>
       </div>
-      <RequestForm />
+      <RequestsView />
     </div>
   );
 }
