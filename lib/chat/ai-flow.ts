@@ -26,8 +26,9 @@ import { findTownInText, TOWNS } from "@/lib/towns";
 // Returns the same { state, messages } as demo-flow.ts's step(), so the API
 // route treats both the same way.
 
-// Sonnet 5.5: half Opus's price and plenty for a short guided chat.
-const MODEL = "claude-sonnet-5-5";
+// Opus 5.5 for the best device identification from photos. Sonnet 5.5
+// ("claude-sonnet-5-5") also works and costs half as much.
+const MODEL = "claude-opus-5-5";
 const MAX_TRANSCRIPT = 40; // lines of history kept (a device chat is ~15–25)
 
 export function aiEnabled(): boolean {
