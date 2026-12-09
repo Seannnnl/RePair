@@ -195,10 +195,41 @@ function RepairCard({ card }: { card: Of<"repair"> }) {
         <span className="text-xs text-muted-foreground">(estimate; confirm with the shop)</span>
       </p>
       <p className="text-muted-foreground">{card.worthIt}</p>
+      {card.shops && card.shops.length > 0 && (
+        <div>
+          <p className="mb-1.5 font-medium">Nearest{card.areaName ? ` to ${card.areaName}` : ""}</p>
+          <ul className="divide-y rounded-lg border">
+            {card.shops.map((shop) => (
+              <li key={shop.name + shop.address} className="flex items-start justify-between gap-3 p-2.5">
+                <div className="min-w-0">
+                  <p className="font-medium">
+                    {shop.name}
+                    {shop.distanceKm != null && (
+                      <span className="font-normal text-muted-foreground"> · {formatKm(shop.distanceKm)}</span>
+                    )}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">{shop.address}</p>
+                  {shop.kind === "repair_kopitiam" && (
+                    <p className="text-xs text-muted-foreground">Free volunteer repairs, last Sunday of the month</p>
+                  )}
+                </div>
+                <a
+                  href={shop.directionsHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="shrink-0 text-xs font-medium text-primary underline-offset-2 hover:underline"
+                >
+                  Directions
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button asChild>
           <Link href={card.mapHref}>
-            <MapPin /> Repair shops{card.areaName ? ` near ${card.areaName}` : ""}
+            <MapPin /> {card.shops?.length ? "Show on map" : `Repair shops${card.areaName ? ` near ${card.areaName}` : ""}`}
           </Link>
         </Button>
         <Button asChild variant="outline">
@@ -209,6 +240,10 @@ function RepairCard({ card }: { card: Of<"repair"> }) {
       </div>
     </Shell>
   );
+}
+
+function formatKm(km: number): string {
+  return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
 }
 
 function RecycleCard({ card }: { card: Of<"recycle"> }) {

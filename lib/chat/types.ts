@@ -23,6 +23,16 @@ export interface Reply {
   label: string;
 }
 
+/** A repair shop or Repair Kopitiam venue near the user, for the RepairCard. */
+export interface NearbyShop {
+  name: string;
+  address: string;
+  kind: "shop" | "repair_kopitiam";
+  distanceKm: number | null;
+  directionsHref: string;
+  url: string | null;
+}
+
 export type Card =
   | { type: "identify"; imageUrl: string | null; title: string }
   | { type: "safety"; title: string; steps: string[] }
@@ -37,6 +47,7 @@ export type Card =
       worthIt: string;
       mapHref: string;
       areaName: string | null;
+      shops?: NearbyShop[]; // nearest 2–3 places that fix this category; added by the API route
     }
   | {
       type: "recycle";

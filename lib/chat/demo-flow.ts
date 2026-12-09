@@ -455,7 +455,8 @@ export function step(prev: ChatState, event: ChatEvent): StepResult {
         );
         break;
       }
-      finishRoute(s, out, town?.id ?? null);
+      s.areaTown = town?.id ?? null; // the API route uses it to find the nearest shops
+      finishRoute(s, out, s.areaTown);
       break;
     }
   }

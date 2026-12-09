@@ -39,7 +39,9 @@ export async function getMapPoints(query: MapPointQuery = {}): Promise<MapPoint[
     .from("map_points")
     .select("id, type, subtype, name, address, lat, lng, accepts, url");
   if (query.types && query.types.length > 0) select = select.in("type", query.types);
-  if (query.accepts) select = select.contains("accepts", [query.accepts]);
+  // accepts is jsonb: pass the filter as a JSON string. (An array would be sent
+  // as a Postgres array literal, {x}, which jsonb rejects as invalid JSON.)
+  if (query.accepts) select = select.contains("accepts", JSON.stringify([query.accepts]));
 
   const { data, error } = await select.limit(5000);
   if (error) throw new Error(error.message);

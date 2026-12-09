@@ -8,7 +8,10 @@ import {
   type ChatMessage,
   type ChatResponse,
   type ChatState,
+  type NearbyShop,
 } from "@/lib/chat/types";
+import { directionsUrl } from "@/lib/map-labels";
+import { getNearestPoints } from "@/lib/map-points";
 import { createListingAndMatch } from "@/lib/matching";
 import { getSupabase } from "@/lib/supabase/server";
 import { getTown } from "@/lib/towns";
@@ -88,6 +91,8 @@ export async function POST(request: Request) {
     ({ state, messages } = await createListing(userId, state, messages));
   }
 
+  messages = await addNearbyShops(state, messages);
+
   await saveTurn(state, event, messages);
 
   const response: ChatResponse = { state, messages };
@@ -121,6 +126,44 @@ async function runTurn(prev: ChatState, event: ChatEvent): Promise<StepResult> {
   const result = step(prev, event);
   result.state.mode = "demo";
   return result;
+}
+
+// ---------------------------------------------------------------------------
+// RepairCard: the nearest 2–3 places that fix this kind of device (task A7,
+// hand-off 4). Best effort: without a town or map data, the card just links
+// to the map.
+// ---------------------------------------------------------------------------
+
+async function addNearbyShops(s: ChatState, messages: ChatMessage[]): Promise<ChatMessage[]> {
+  const town = getTown(s.areaTown ?? s.handoverTown);
+  if (!town || !s.category || !messages.some((m) => m.card?.type === "repair")) return messages;
+
+  let shops: NearbyShop[];
+  try {
+    const points = await getNearestPoints({
+      types: ["repair_shop"],
+      accepts: s.category,
+      lat: town.lat,
+      lng: town.lng,
+      limit: 3,
+    });
+    shops = points.map((p) => ({
+      name: p.name,
+      address: p.address,
+      kind: p.subtype === "repair_kopitiam" ? "repair_kopitiam" : "shop",
+      distanceKm: p.distanceKm ?? null,
+      directionsHref: directionsUrl(p),
+      url: p.url,
+    }));
+  } catch (err) {
+    console.error("Couldn't load nearby repair shops:", err);
+    return messages;
+  }
+  if (shops.length === 0) return messages;
+
+  return messages.map((m) =>
+    m.card?.type === "repair" ? { ...m, card: { ...m.card, shops } } : m,
+  );
 }
 
 // ---------------------------------------------------------------------------
