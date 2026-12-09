@@ -215,7 +215,7 @@ export function RecyclingMap({ initial }: { initial: MapLinkParams }) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <div className="space-y-2 border-b px-4 py-3">
+      <div className="space-y-3 border-b bg-background px-4 py-4 md:px-6">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Map layers">
           {MAP_POINT_TYPES.map((type) => {
             const on = visible.has(type);
@@ -226,8 +226,10 @@ export function RecyclingMap({ initial }: { initial: MapLinkParams }) {
                 aria-pressed={on}
                 onClick={() => toggle(type)}
                 className={cn(
-                  "flex items-center gap-2 rounded-full border px-3 py-1 text-sm",
-                  on ? "bg-background font-medium" : "bg-muted text-muted-foreground opacity-60",
+                  "flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm transition-all",
+                  on
+                    ? "bg-background font-medium shadow-xs hover:border-accent-foreground/25"
+                    : "border-transparent bg-muted text-muted-foreground opacity-70 hover:opacity-100",
                 )}
               >
                 <span
@@ -250,7 +252,7 @@ export function RecyclingMap({ initial }: { initial: MapLinkParams }) {
             <button
               type="button"
               onClick={() => setAccepts(undefined)}
-              className="flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs text-muted-foreground hover:text-foreground"
+              className="flex cursor-pointer items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-xs font-medium text-accent-foreground hover:bg-accent-foreground hover:text-white"
             >
               <X className="size-3" /> Show everything
             </button>
@@ -258,17 +260,17 @@ export function RecyclingMap({ initial }: { initial: MapLinkParams }) {
         )}
 
         {nearest && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4 shadow-xs">
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-green-600">NEAREST</p>
-              <button type="button" onClick={showNearest} className="text-left font-medium hover:underline">
+              <p className="text-[11px] font-semibold tracking-wide text-primary uppercase">Nearest</p>
+              <button type="button" onClick={showNearest} className="cursor-pointer text-left font-semibold hover:text-link">
                 {nearest.name}
               </button>
               <p className="text-xs text-muted-foreground">
                 {subtypeLabel(nearest)} · {nearest.distanceKm?.toFixed(1)} km away
               </p>
             </div>
-            <Button asChild size="sm">
+            <Button asChild size="sm" className="rounded-full px-3.5">
               <a href={directionsUrl(nearest)} target="_blank" rel="noopener noreferrer">
                 <Navigation className="size-4" /> Directions
               </a>

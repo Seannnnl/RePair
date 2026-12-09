@@ -14,8 +14,8 @@ import { cn } from "@/lib/utils";
 
 const STATUS_CHIP: Record<RequestStatus, { label: string; className: string }> = {
   open: { label: "Waiting", className: "bg-muted text-muted-foreground" },
-  matched: { label: "Matched", className: "bg-primary text-primary-foreground" },
-  received: { label: "Received", className: "border border-primary text-foreground" },
+  matched: { label: "Matched", className: "bg-accent text-accent-foreground ring-1 ring-accent-foreground/15" },
+  received: { label: "Received", className: "bg-secondary text-secondary-foreground ring-1 ring-primary/20" },
 };
 
 function daysAgo(iso: string): string {
@@ -78,7 +78,7 @@ export function MyRequests({ userId, refreshKey }: { userId: string; refreshKey:
         state.items.map((r) => {
           const chip = STATUS_CHIP[r.status];
           return (
-            <article key={r.id} className="space-y-2 rounded-xl border bg-card p-4">
+            <article key={r.id} className="space-y-3 rounded-2xl border bg-card p-5 shadow-xs transition-shadow hover:shadow-md">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h3 className="font-medium">{CATEGORY_LABELS[r.category]}</h3>
@@ -86,7 +86,7 @@ export function MyRequests({ userId, refreshKey }: { userId: string; refreshKey:
                 </div>
                 <span
                   className={cn(
-                    "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium",
+                    "shrink-0 rounded-full px-3 py-1 text-xs font-semibold",
                     chip.className,
                   )}
                 >
@@ -101,7 +101,7 @@ export function MyRequests({ userId, refreshKey }: { userId: string; refreshKey:
                 <span>·</span>
                 <span>Posted {daysAgo(r.createdAt)}</span>
                 {r.referredBy && (
-                  <span className="rounded-full border px-2 py-0.5" title={r.referredBy}>
+                  <span className="rounded-full bg-accent px-2 py-0.5 font-medium text-accent-foreground" title={r.referredBy}>
                     Referred
                   </span>
                 )}
@@ -114,7 +114,7 @@ export function MyRequests({ userId, refreshKey }: { userId: string; refreshKey:
                     {r.match.giverName}&apos;s {r.match.listingTitle}
                     {r.status === "received" && " 🎉"}
                   </p>
-                  <Button asChild size="sm">
+                  <Button asChild size="sm" className="rounded-full px-3.5">
                     <Link href={conversationUrl(r.match.id)}>Open chat</Link>
                   </Button>
                 </div>

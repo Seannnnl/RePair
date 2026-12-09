@@ -27,14 +27,14 @@ const CONDITION_OPTIONS: { value: MinCondition; label: string }[] = [
 
 // Same look as the Input component, for native selects and textareas.
 const fieldClass =
-  "w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm";
+  "w-full rounded-xl border border-input bg-background px-3 py-2 text-base shadow-xs outline-none transition-colors focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/15 md:text-sm";
 
 const pillClass = (selected: boolean) =>
   cn(
-    "cursor-pointer rounded-full border px-3 py-1.5 text-sm transition-colors has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50",
+    "cursor-pointer rounded-full border px-4 py-2 text-sm font-medium transition-all has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-ring/20",
     selected
-      ? "border-primary bg-primary text-primary-foreground"
-      : "border-input text-muted-foreground hover:text-foreground",
+      ? "border-primary bg-primary text-primary-foreground shadow-sm shadow-primary/25"
+      : "border-input bg-background text-muted-foreground hover:border-accent-foreground/25 hover:bg-accent hover:text-accent-foreground",
   );
 
 type Result = { matchId: string | null; category: Category };
@@ -109,7 +109,7 @@ function RequestFormFields({ userId, onCreated }: { userId: string; onCreated?: 
   if (result) {
     const item = CATEGORY_LABELS[result.category].toLowerCase();
     return (
-      <div className="space-y-3 rounded-xl border bg-card p-5">
+      <div className="space-y-3 rounded-3xl border bg-card p-6 shadow-sm">
         {result.matchId ? (
           <>
             <h2 className="text-lg font-semibold">You&apos;re matched! 🎉</h2>
@@ -142,7 +142,7 @@ function RequestFormFields({ userId, onCreated }: { userId: string; onCreated?: 
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 rounded-xl border bg-card p-5">
+    <form onSubmit={handleSubmit} className="space-y-6 rounded-3xl border bg-card p-6 shadow-sm md:p-8">
       <h2 className="text-lg font-semibold">New request</h2>
 
       <div className="space-y-1.5">
@@ -153,7 +153,7 @@ function RequestFormFields({ userId, onCreated }: { userId: string; onCreated?: 
           id="category"
           value={category}
           onChange={(e) => setCategory(e.target.value as Category | "")}
-          className={cn(fieldClass, "h-9")}
+          className={cn(fieldClass, "h-10")}
           required
         >
           <option value="" disabled>
@@ -218,7 +218,7 @@ function RequestFormFields({ userId, onCreated }: { userId: string; onCreated?: 
           id="area"
           value={area}
           onChange={(e) => setArea(e.target.value)}
-          className={cn(fieldClass, "h-9")}
+          className={cn(fieldClass, "h-10")}
           required
         >
           <option value="" disabled>
@@ -267,7 +267,7 @@ function RequestFormFields({ userId, onCreated }: { userId: string; onCreated?: 
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
-      <Button type="submit" className="w-full" disabled={!ready || saving}>
+      <Button type="submit" size="lg" className="w-full rounded-full" disabled={!ready || saving}>
         {saving ? "Posting…" : "Post request"}
       </Button>
     </form>

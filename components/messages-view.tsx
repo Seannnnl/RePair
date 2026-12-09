@@ -61,7 +61,7 @@ function Avatar({ name, small = false }: { name: string; small?: boolean }) {
   return (
     <span
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full bg-[#e7eee8] font-semibold text-[#355744]",
+        "flex shrink-0 items-center justify-center rounded-full bg-secondary font-semibold text-secondary-foreground",
         small ? "size-10 text-xs" : "size-11 text-sm",
       )}
       aria-hidden="true"
@@ -90,10 +90,10 @@ function ConversationList({
       selectedMatchId && "hidden",
     )}>
       <div className="border-b px-5 py-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#718078]">RePair inbox</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">RePair inbox</p>
         <div className="mt-1 flex items-center justify-between">
           <h1 className="text-2xl font-semibold tracking-tight">Messages</h1>
-          <span className="rounded-full bg-[#f1f4f1] px-2.5 py-1 text-xs font-medium text-[#526258]">
+          <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
             {conversations.length} {conversations.length === 1 ? "chat" : "chats"}
           </span>
         </div>
@@ -108,7 +108,7 @@ function ConversationList({
         )}
         {!loading && !error && conversations.length === 0 && (
           <div className="px-6 py-12 text-center">
-            <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-[#f1f4f1] text-[#63786b]">
+            <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
               <MessageCircle className="size-5" />
             </span>
             <h2 className="mt-4 font-medium">No conversations yet</h2>
@@ -123,8 +123,8 @@ function ConversationList({
             key={conversation.id}
             href={`/messages/${conversation.id}`}
             className={cn(
-              "flex gap-3 border-b px-4 py-4 transition-colors hover:bg-[#f8faf8]",
-              selectedMatchId === conversation.id && "bg-[#f1f5f1]",
+              "flex gap-3 border-b px-4 py-4 transition-colors hover:bg-muted/60",
+              selectedMatchId === conversation.id && "bg-accent/70 shadow-[inset_3px_0_0] shadow-link",
             )}
           >
             <Avatar name={conversation.otherUserName} />
@@ -135,7 +135,7 @@ function ConversationList({
                   {timeLabel(conversation.latestMessageAt)}
                 </time>
               </span>
-              <span className="mt-0.5 block truncate text-xs text-[#66736b]">
+              <span className="mt-0.5 block truncate text-xs text-muted-foreground">
                 {conversation.listingTitle}
               </span>
               <span className="mt-1.5 block truncate text-xs text-muted-foreground">
@@ -146,7 +146,7 @@ function ConversationList({
           </Link>
         ))}
       </div>
-      <div className="border-t bg-[#fafbf9] px-5 py-3 text-[11px] text-muted-foreground">
+      <div className="border-t bg-muted/40 px-5 py-3 text-[11px] text-muted-foreground">
         Messages refresh automatically
       </div>
     </aside>
@@ -163,17 +163,17 @@ function DeviceCard({ conversation }: { conversation: ConversationSummary }) {
           width={72}
           height={72}
           unoptimized
-          className="size-[72px] shrink-0 rounded-xl bg-[#f1f2ef] object-cover"
+          className="size-[72px] shrink-0 rounded-xl bg-muted object-cover"
         />
       ) : (
-        <span className="flex size-[72px] shrink-0 items-center justify-center rounded-xl bg-[#f1f4f1] text-[#74847a]">
+        <span className="flex size-[72px] shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
           <PackageOpen className="size-7" />
         </span>
       )}
       <div className="min-w-0 flex-1 self-center">
         <div className="flex flex-wrap items-center gap-2">
           <p className="truncate text-sm font-semibold">{conversation.listingTitle}</p>
-          <span className="rounded-full bg-[#eff4ee] px-2 py-0.5 text-[10px] font-semibold text-[#49644f]">
+          <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-secondary-foreground">
             Grade {conversation.grade}
           </span>
         </div>
@@ -181,7 +181,7 @@ function DeviceCard({ conversation }: { conversation: ConversationSummary }) {
           {CATEGORY_LABELS[conversation.category]}
           {conversation.listingStatus === "handed_over" ? " · Handed over" : " · Matched"}
         </p>
-        <p className="mt-1 flex items-center gap-1 truncate text-xs text-[#647168]">
+        <p className="mt-1 flex items-center gap-1 truncate text-xs text-muted-foreground">
           <MapPin className="size-3 shrink-0" />
           <span className="truncate">{conversation.handoverPlace}</span>
           {conversation.availability && <span className="shrink-0">· {conversation.availability}</span>}
@@ -210,11 +210,11 @@ function HandoverBar({
 
   if (matchStatus === "completed") {
     return (
-      <section className="flex items-center gap-3 border-b bg-[#eef6ee] px-4 py-3 sm:px-6">
+      <section className="flex items-center gap-3 border-b bg-secondary/70 px-4 py-3 sm:px-6">
         <span className="text-2xl" aria-hidden="true">🎉</span>
         <div>
-          <p className="text-sm font-semibold text-[#2f5a3a]">Device re-homed!</p>
-          <p className="text-xs text-[#55705c]">
+          <p className="text-sm font-semibold text-secondary-foreground">Device re-homed!</p>
+          <p className="text-xs text-secondary-foreground/80">
             {role === "giver"
               ? `${otherUserName} has your ${conversation.listingTitle}. Thank you for giving it a second life.`
               : `Enjoy your ${conversation.listingTitle}. Thank you for using RePair.`}
@@ -248,8 +248,8 @@ function HandoverBar({
   }
 
   return (
-    <section className="flex flex-wrap items-center gap-3 border-b bg-[#fbfcfa] px-4 py-3 sm:px-6">
-      <p className="min-w-0 flex-1 text-xs text-[#5f6d64]">
+    <section className="flex flex-wrap items-center gap-3 border-b bg-muted/30 px-4 py-3 sm:px-6">
+      <p className="min-w-0 flex-1 text-xs text-muted-foreground">
         {confirmed
           ? role === "giver"
             ? `You marked it as handed over. Waiting for ${otherUserName} to mark it as received.`
@@ -263,7 +263,7 @@ function HandoverBar({
               : "After you meet, tap here once you've received the device."}
       </p>
       {confirmed ? (
-        <span className="flex items-center gap-1.5 rounded-full bg-[#eef4ee] px-3 py-1.5 text-xs font-medium text-[#49644f]">
+        <span className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs font-medium text-secondary-foreground">
           <CircleCheck className="size-4" />
           {role === "giver" ? "Handed over" : "Received"}
         </span>
@@ -272,7 +272,7 @@ function HandoverBar({
           type="button"
           onClick={confirm}
           disabled={saving}
-          className="flex items-center gap-1.5 rounded-full bg-[#496d54] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#3c5d46] disabled:cursor-not-allowed disabled:bg-[#c7d0c8]"
+          className="flex items-center gap-1.5 rounded-full bg-primary shadow-sm shadow-primary/25 px-4 py-2 text-xs font-semibold text-white transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-primary/40 disabled:shadow-none"
         >
           <HandHeart className="size-4" />
           {saving ? "Saving…" : label}
@@ -384,7 +384,7 @@ function MessageThread({
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8">
         <p role="alert" className="text-sm text-destructive">{error}</p>
-        <Link href="/messages" className="text-sm font-medium text-[#496d54] hover:underline">
+        <Link href="/messages" className="text-sm font-medium text-link hover:underline">
           Back to messages
         </Link>
       </div>
@@ -395,7 +395,7 @@ function MessageThread({
   }
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col bg-[#f7f8f6]">
+    <section className="flex min-h-0 flex-1 flex-col bg-muted/40">
       <header className="flex h-[68px] shrink-0 items-center gap-3 border-b bg-white px-4 sm:px-6">
         <Link
           href="/messages"
@@ -407,10 +407,10 @@ function MessageThread({
         <Avatar name={conversation.otherUserName} small />
         <div className="min-w-0">
           <h2 className="truncate text-sm font-semibold">{conversation.otherUserName}</h2>
-          <p className="text-xs text-[#6e7c73]">Matched on RePair</p>
+          <p className="text-xs text-muted-foreground">Matched on RePair</p>
         </div>
-        <span className="ml-auto flex items-center gap-1.5 text-[11px] text-[#718078]">
-          <span className="size-1.5 rounded-full bg-[#6f9b72]" />
+        <span className="ml-auto flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <span className="size-1.5 rounded-full bg-primary" />
           Secure handover chat
         </span>
       </header>
@@ -426,7 +426,7 @@ function MessageThread({
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-8">
         <div className="mx-auto flex max-w-2xl flex-col gap-2">
           <div className="mb-3 text-center">
-            <span className="rounded-full bg-white px-3 py-1 text-[11px] text-[#7b867f] shadow-sm">
+            <span className="rounded-full bg-white px-3 py-1 text-[11px] text-muted-foreground shadow-sm">
               Your RePair conversation
             </span>
           </div>
@@ -438,33 +438,33 @@ function MessageThread({
             return (
               <div key={message.id}>
                 {showDate && (
-                  <p className="my-3 text-center text-[11px] font-medium text-[#87918a]">{label}</p>
+                  <p className="my-3 text-center text-[11px] font-medium text-muted-foreground">{label}</p>
                 )}
                 {message.senderId === null ? (
-                  <div className="mx-auto my-2 max-w-md rounded-xl border border-[#e6e9e4] bg-white/80 px-4 py-3 text-center text-xs leading-5 text-[#6e7971]">
+                  <div className="mx-auto my-2 max-w-md rounded-xl border border-border bg-white/80 px-4 py-3 text-center text-xs leading-5 text-muted-foreground">
                     {message.content}
                   </div>
                 ) : (
                   <div className={cn("flex", ownMessage ? "justify-end" : "justify-start")}>
                     <div className={cn("max-w-[82%] sm:max-w-[70%]", ownMessage && "items-end")}>
                       {!ownMessage && (
-                        <p className="mb-1 ml-1 text-[11px] font-medium text-[#768078]">
+                        <p className="mb-1 ml-1 text-[11px] font-medium text-muted-foreground">
                           {message.senderName ?? conversation.otherUserName}
                         </p>
                       )}
                       <div
                         className={cn(
-                          "rounded-2xl px-4 py-2.5 text-sm leading-6 shadow-sm",
+                          "rounded-3xl px-4 py-2.5 text-sm leading-6 shadow-xs",
                           ownMessage
-                            ? "rounded-br-md bg-[#496d54] text-white"
-                            : "rounded-bl-md border border-[#e9ece8] bg-white text-[#303932]",
+                            ? "rounded-br-md bg-primary shadow-sm shadow-primary/25 text-white"
+                            : "rounded-bl-md border border-border bg-white text-foreground",
                         )}
                       >
                         {message.content}
                       </div>
-                      <p className={cn("mt-1 flex items-center gap-1 text-[10px] text-[#89928b]", ownMessage && "justify-end")}>
+                      <p className={cn("mt-1 flex items-center gap-1 text-[10px] text-muted-foreground", ownMessage && "justify-end")}>
                         {timeLabel(message.createdAt)}
-                        {ownMessage && <CheckCheck className="size-3 text-[#7a9e80]" />}
+                        {ownMessage && <CheckCheck className="size-3 text-link" />}
                       </p>
                     </div>
                   </div>
@@ -493,18 +493,18 @@ function MessageThread({
             rows={1}
             maxLength={2000}
             placeholder={`Message ${conversation.otherUserName}…`}
-            className="max-h-28 min-h-11 flex-1 resize-y rounded-2xl border border-[#e1e6e1] bg-[#f8faf8] px-4 py-3 text-sm outline-none transition focus:border-[#7b9981] focus:ring-2 focus:ring-[#dce8dd]"
+            className="max-h-28 min-h-11 flex-1 resize-y rounded-3xl border border-input bg-muted/50 px-4 py-3 text-sm outline-none transition focus:border-ring/60 focus:bg-background focus:ring-4 focus:ring-ring/15"
           />
           <button
             type="submit"
             disabled={!draft.trim() || sending}
             aria-label="Send message"
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#496d54] text-white transition hover:bg-[#3c5d46] disabled:cursor-not-allowed disabled:bg-[#c7d0c8]"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary shadow-sm shadow-primary/25 text-white transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-primary/40 disabled:shadow-none"
           >
             <Send className="size-4" />
           </button>
         </form>
-        <p className="mx-auto mt-2 max-w-2xl text-[10px] text-[#929b94]">
+        <p className="mx-auto mt-2 max-w-2xl text-[10px] text-muted-foreground">
           Arrange handover in a public place. Press Enter to send · Shift + Enter for a new line.
         </p>
       </div>
@@ -591,8 +591,8 @@ export function MessagesView({ selectedMatchId }: { selectedMatchId?: string }) 
     : undefined;
 
   return (
-    <div className="flex min-h-[calc(100dvh-7.5rem)] flex-1 justify-center bg-[#f7f8f6] p-0 md:px-6 md:py-6">
-      <div className="flex min-h-0 w-full max-w-6xl overflow-hidden border-y bg-white shadow-sm md:rounded-2xl md:border">
+    <div className="flex min-h-[calc(100dvh-7.5rem)] flex-1 justify-center bg-muted/40 p-0 md:px-6 md:py-6">
+      <div className="flex min-h-0 w-full max-w-6xl overflow-hidden border-y bg-white shadow-xl shadow-foreground/[0.04] md:rounded-3xl md:border">
         <ConversationList
           conversations={conversations}
           selectedMatchId={selectedMatchId}
@@ -608,8 +608,8 @@ export function MessagesView({ selectedMatchId }: { selectedMatchId?: string }) 
             onConversationUpdate={handleConversationUpdate}
           />
         ) : (
-          <div className="hidden flex-1 flex-col items-center justify-center bg-[#fbfcfa] p-8 text-center md:flex">
-            <span className="flex size-16 items-center justify-center rounded-full bg-[#f0f4ef] text-[#667e6b]">
+          <div className="hidden flex-1 flex-col items-center justify-center bg-muted/30 p-8 text-center md:flex">
+            <span className="flex size-16 items-center justify-center rounded-full bg-accent text-accent-foreground">
               <MessageCircle className="size-7" />
             </span>
             <h2 className="mt-5 text-lg font-semibold">Your conversations</h2>
