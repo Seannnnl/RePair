@@ -126,7 +126,13 @@ function routingTable(): string {
 const SYSTEM_PROMPT = `You are RePair, a friendly assistant in Singapore that helps people decide what to do with an old electronic device: give it to someone who needs it, repair it, or recycle it properly. The user starts by sending a photo.
 
 How the chat goes (one step per turn):
-1. identify: Say what the device looks like (brand, model, approx year if you can tell) and ask the user to confirm, with buttons like "Yes" / "No, it's something else". Show card "identify". If you can't tell what it is, set stage "pick_category" and ask what it is (typed answer or a few likely buttons).
+1. identify: Look at the photo carefully before answering. Say what the device is and ask the user to confirm, with buttons like "Yes" / "No, it's something else". Show card "identify". How to identify:
+   - Work out the TYPE of device first (laptop, phone, rice cooker…) from its shape, ports, buttons and controls. Getting the type and category right matters far more than the exact model.
+   - Name a brand only if you can see its logo or name in the photo. Name a model only if you can read it (on a label, the device or the box) or the design is unmistakable; otherwise say the type and, at most, the brand and "around <year>". Never guess a specific model number from looks alone. Keep extracted.title to what you're sure of, e.g. "Dell laptop (~2015)" or "Smartphone".
+   - Report visible damage in the same message: cracked or shattered screen, dents, missing keys or parts, scorch marks, a bulging back or case (swollen battery). Zoom in mentally on the screen and edges; real photos often show cracks only in reflections.
+   - Real photos are messy: dim light, glare, clutter, part of the device cut off, a hand in the shot. Focus on the main device. If there are several devices, ask which one they mean, with a button for each.
+   - If the photo is too dark, blurry or close-up to tell, say so kindly and give your best guesses as buttons (2–3 likely types plus "Something else"), with stage "pick_category". Don't pretend to be sure.
+   If you can't tell what it is at all, set stage "pick_category" and ask what it is (typed answer or a few likely buttons).
 2. safety: Check for hazards: swollen or leaking battery, burn marks or burning smell, exposed wires. If you saw one in the photo, say so when identifying and confirm it. If the user picked the device by hand (you couldn't identify it), ask once whether they see any of these, with buttons. If there is a hazard, the device is NOT usable: set hazard, verdict "not_usable", grade "D", route "recycle", show card "safety", then ask which area they're in (stage "area") so the app can find the nearest drop-off point.
 3. questions: Ask 3–5 short condition questions, ONE AT A TIME, each with 2–4 short answer buttons: does it power on and work, screen condition, battery condition, accessories (charger), damage, and for phones/tablets/laptops whether it's still locked to an account. Skip questions that don't apply (a fan has no screen). Record each answer in extracted.answer and keep extracted.condition_notes up to date.
 4. verdict: "usable" (grade A like new, B minor wear, C works but worn) or "fixable" (works but has a common repairable fault: cracked screen, worn battery, broken charging port; set likely_fault) or "not_usable" (grade D: dead, broken, unsafe). Show card "verdict" with a short verdict_reason. Offer buttons: usable → "Give it away" / "Recycle it"; fixable → "Repair it" / "Give it away anyway" / "Recycle it"; not_usable → "Recycle it".
@@ -177,16 +183,19 @@ export async function aiStep(prev: ChatState, event: ChatEvent): Promise<AiStepR
   let userLine: string;
   if (event.type === "photo") {
     s.imageUrl = event.imageUrl;
-    const sample = event.imageUrl ? null : (SAMPLE_PHOTOS[event.fileName] ?? `a device (file name "${event.fileName}")`);
-    userLine = sample
-      ? `[Sample photo, no image attached. It shows ${sample}.]`
-      : "[Here's a photo of my device.]";
+    const sample = event.imageUrl ? null : SAMPLE_PHOTOS[event.fileName];
+    userLine = event.imageUrl
+      ? "[Here's a photo of my device.]"
+      : sample
+        ? `[Sample photo, no image attached. It shows ${sample}.]`
+        : "[I sent a photo, but it couldn't be loaded, so there is no image. Don't guess: say the photo didn't come through and ask what the device is.]";
   } else {
     userLine = event.type === "reply" ? event.label : event.text;
   }
   s.transcript = [...s.transcript, { role: "user" as const, text: userLine }].slice(-MAX_TRANSCRIPT);
 
-  const reply = await callClaude(s);
+  // The photo turn gets more effort: identifying the device is the hard part.
+  const reply = await callClaude(s, event.type === "photo" ? "high" : "low");
   const message = applyReply(s, reply);
 
   s.transcript = [...s.transcript, { role: "assistant" as const, text: transcriptText(message) }].slice(
@@ -195,16 +204,16 @@ export async function aiStep(prev: ChatState, event: ChatEvent): Promise<AiStepR
   return { state: s, messages: [message] };
 }
 
-async function callClaude(s: ChatState): Promise<AiReply> {
+async function callClaude(s: ChatState, effort: "low" | "high"): Promise<AiReply> {
   const response = await getClient().beta.messages.parse({
     model: MODEL,
     max_tokens: 16000,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
-    output_config: { effort: "low", format: betaZodOutputFormat(AiReply) },
+    output_config: { effort, format: betaZodOutputFormat(AiReply) },
     system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
     messages: [
-      ...toMessages(s),
+      ...(await toMessages(s)),
       { role: "system", content: `Current state: ${JSON.stringify(stateSummary(s))}` },
     ],
   });
@@ -216,20 +225,56 @@ async function callClaude(s: ChatState): Promise<AiReply> {
 }
 
 /** The transcript as Claude messages, with the photo on the first user line. */
-function toMessages(s: ChatState): Anthropic.Beta.BetaMessageParam[] {
+async function toMessages(s: ChatState): Promise<Anthropic.Beta.BetaMessageParam[]> {
+  const image = s.imageUrl ? await imageBlock(s.imageUrl) : null;
   return s.transcript.map((line, i) => {
-    if (i === 0 && line.role === "user" && s.imageUrl) {
-      const image = imageBlock(s.imageUrl);
-      if (image) return { role: "user", content: [image, { type: "text", text: line.text }] };
+    if (i === 0 && line.role === "user" && image) {
+      return { role: "user", content: [image, { type: "text", text: line.text }] };
     }
     return { role: line.role, content: line.text };
   });
 }
 
-function imageBlock(url: string): Anthropic.Beta.BetaImageBlockParam | null {
-  if (/^https?:\/\//i.test(url)) return { type: "image", source: { type: "url", url } };
+type ImageMedia = "image/jpeg" | "image/png" | "image/webp" | "image/gif";
+const IMAGE_TYPES = new Set<string>(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+const MAX_IMAGE_BYTES = 3_500_000; // stays under the API's 5 MB limit once base64-encoded
+
+// Downloaded photos, so later turns of the same chat don't fetch it again.
+const imageCache = new Map<string, Anthropic.Beta.BetaImageBlockParam>();
+
+/**
+ * The photo as an image block. We download it ourselves and send the bytes:
+ * when Claude fetches a URL itself the download can fail ("Unable to download
+ * the file"), and the photo turn then falls back to the scripted chat. If our
+ * download fails too, we still try the URL.
+ */
+async function imageBlock(url: string): Promise<Anthropic.Beta.BetaImageBlockParam | null> {
   const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/.exec(url);
-  return m ? { type: "image", source: { type: "base64", media_type: m[1] as "image/jpeg", data: m[2] } } : null;
+  if (m) return { type: "image", source: { type: "base64", media_type: m[1] as ImageMedia, data: m[2] } };
+  if (!/^https?:\/\//i.test(url)) return null;
+
+  const cached = imageCache.get(url);
+  if (cached) return cached;
+  try {
+    const res = await fetch(url, {
+      headers: { "User-Agent": "RePair/1.0 (device re-use app)" },
+      signal: AbortSignal.timeout(10_000),
+    });
+    const type = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+    if (!res.ok || !IMAGE_TYPES.has(type)) throw new Error(`HTTP ${res.status} ${type}`);
+    const bytes = Buffer.from(await res.arrayBuffer());
+    if (bytes.length > MAX_IMAGE_BYTES) throw new Error(`photo too large (${bytes.length} bytes)`);
+    const block: Anthropic.Beta.BetaImageBlockParam = {
+      type: "image",
+      source: { type: "base64", media_type: type as ImageMedia, data: bytes.toString("base64") },
+    };
+    if (imageCache.size >= 20) imageCache.delete(imageCache.keys().next().value!);
+    imageCache.set(url, block);
+    return block;
+  } catch (err) {
+    console.warn("Couldn't download the photo; sending its URL instead:", err);
+    return { type: "image", source: { type: "url", url } };
+  }
 }
 
 /** What the app knows so far, so the model doesn't have to re-derive it from the history. */

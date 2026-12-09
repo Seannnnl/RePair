@@ -376,7 +376,9 @@ function Bubble({ message }: { message: ChatMessage }) {
 // Photos: shrink in the browser, then upload to Supabase Storage
 // ---------------------------------------------------------------------------
 
-async function shrinkImage(file: File, maxSide = 1024): Promise<Blob> {
+// 1568 px is the largest size Claude looks at without scaling down, so labels,
+// logos and hairline cracks stay readable.
+async function shrinkImage(file: File, maxSide = 1568): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
@@ -385,7 +387,7 @@ async function shrinkImage(file: File, maxSide = 1024): Promise<Blob> {
   canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't read the photo"))), "image/jpeg", 0.8),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't read the photo"))), "image/jpeg", 0.85),
   );
 }
 
